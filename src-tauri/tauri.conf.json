@@ -10,8 +10,8 @@
     "windows": [
       {
         "title": "MDedit",
-        "width": 1280,
-        "height": 840,
+        "width": 1160,
+        "height": 740,
         "minWidth": 700,
         "minHeight": 480,
         "center": true

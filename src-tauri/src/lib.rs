@@ -4,6 +4,7 @@ pub mod desktop_files;
 pub mod document_io;
 pub mod recent_documents;
 pub mod recovery;
+pub mod window_state;
 
 use desktop_files::{
     import_document_asset, import_document_attachment, probe_document, read_document_asset,
@@ -97,7 +98,11 @@ pub fn run() {
             let data_root = app.path().app_local_data_dir()?;
             let recovery_root = data_root.join("session-v1");
             app.manage(RecoveryStore::new(recovery_root));
-            app.manage(RecentDocumentsStore::new(data_root));
+            app.manage(RecentDocumentsStore::new(data_root.clone()));
+
+            if let Some(window) = app.get_webview_window("main") {
+                window_state::install(window, data_root);
+            }
 
             for path in std::env::args().skip(1).filter(|a| is_existing_file(a)) {
                 app.state::<PendingFiles>().push_and_notify(path, || {});
