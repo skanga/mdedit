@@ -113,17 +113,20 @@
         const a=document.createElement('a');a.href=asset.url;a.download=decodeURIComponent(anchor.dataset.localReference).split('/').pop();a.click();
       }catch(error){setStatus(error.message || String(error));}
     });
-    const nativeWindow=win.__TAURI__?.window?.getCurrentWindow?.();
-    if(nativeWindow?.onDragDropEvent) nativeWindow.onDragDropEvent(async event=>{
+    const dragTarget = win.__TAURI__?.window?.getCurrentWindow?.()
+      || win.__TAURI__?.webview?.getCurrentWebview?.();
+    if(dragTarget?.onDragDropEvent) dragTarget.onDragDropEvent(async event=>{
       const overlay=document.getElementById('drop-overlay');
-      if(event.payload.type==='enter')overlay.classList.add('on');
-      if(event.payload.type==='leave'||event.payload.type==='drop')overlay.classList.remove('on');
-      if(event.payload.type!=='drop')return;
-      const paths=event.payload.paths;
+      const kind=event?.payload?.type;
+      if(kind==='enter')overlay.classList.add('on');
+      if(kind==='leave'||kind==='cancel'||kind==='drop')overlay.classList.remove('on');
+      if(kind!=='drop')return;
+      const paths=Array.isArray(event.payload.paths)?event.payload.paths:[];
+      if(!paths.length)return;
       const docs=paths.filter(path=>/\.(md|markdown|mdown|mkd|txt)$/i.test(path));
       const assets=paths.filter(path=>!docs.includes(path));
       if(assets.length) await importFiles(assets,true);
-      if(docs.length)controller.openPaths(docs).catch(error=>setStatus(error.message));
+      if(docs.length)controller.openPaths(docs,{replaceStartupPlaceholder:true}).catch(error=>setStatus(error.message));
     }).catch(error=>setStatus('Could not enable file drop: '+error.message));
     return {hydrate,importFiles,clearCache(){cache.clear();cacheBytes=0;}};
   }
